@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kas RT 005/001 · Puri Arraya Blok.7</title>
+<style>
+:root{--g:#285b3a;--p:#e8f1e7;--bg:#f4f7f3;--line:#d6e0d4;--red:#a52b25;--muted:#687568}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#1f2937;font:14px system-ui,Arial,sans-serif}
+header{background:var(--g);color:white;padding:18px max(16px,calc((100% - 1180px)/2))}
+header h1{margin:0 0 4px;font-size:22px}header p{margin:0;font-size:13px}
+main{max-width:1180px;margin:18px auto;padding:0 14px}
+button,.btn{border:0;border-radius:7px;padding:10px 13px;background:var(--g);color:white;font-weight:650;cursor:pointer}
+button.secondary{background:#e4ece2;color:#24452a}button.danger{background:var(--red)}button:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{width:100%;padding:10px;border:1px solid #bac8b8;border-radius:7px;background:white;font:inherit}
+label{font-weight:650;display:block;margin-bottom:5px}.field{flex:1;min-width:145px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.panel,.card{background:white;border:1px solid var(--line);border-radius:11px;padding:15px;margin-bottom:14px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.card small{color:var(--muted)}.card strong{display:block;font-size:21px;margin-top:5px}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}nav button{background:#e2ebdf;color:#26472d}nav button.active{background:var(--g);color:white}
+.hidden{display:none!important}.tablewrap{overflow:auto;margin-top:12px}table{border-collapse:collapse;width:100%;background:white;font-size:13px}th,td{border:1px solid #d3dcd1;padding:8px;text-align:left;white-space:nowrap}th{background:#e5eee2;text-align:center}
+.muted{font-size:12px;color:var(--muted)}.ok{color:#167447;font-weight:700}.warn{color:#a52b25;font-weight:700}.months{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.months label{background:#f5f8f4;border:1px solid var(--line);border-radius:7px;padding:8px;font-weight:400}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.receipt{max-width:700px;margin:auto;background:white;border:1px dashed #555;padding:22px}.receipt h2,.receipt h3{text-align:center}
+.notice{padding:10px 12px;border-radius:8px;background:#fff6df;border:1px solid #ead39c;margin:10px 0}.success{background:#e8f6ed;border-color:#b9dfc4}.error{background:#fff0ef;border-color:#e5b9b5}
+.loginbox{max-width:440px;margin:35px auto}.portalbox{max-width:760px;margin:28px auto}
+@media(max-width:700px){.cards{grid-template-columns:repeat(2,1fr)}.months{grid-template-columns:repeat(2,1fr)}header h1{font-size:19px}}
+@media print{header,nav,.noprint,#adminArea,#portalArea{display:none!important}body{background:white}main{margin:0;padding:0}.panel{border:0}.tab{display:none!important}#receiptView{display:block!important}}
+</style>
+</head>
+<body>
+<header><h1>Sistem Laporan Kas & Iuran Bulanan</h1><p>Perumahan Puri Arraya Blok.7 · RT.005/001 · Desa Cicadas, Kec. Ciampea, Kab. Bogor</p></header>
+<main>
+<section id="setupNotice" class="panel notice">
+<b>Pengaturan koneksi diperlukan.</b><br>Isi Project URL dan Publishable Key pada bagian KONFIGURASI di dalam file HTML sebelum aplikasi digunakan. Jangan pernah memasukkan Secret Key ke file ini.
+</section>
+<section id="welcomeArea" class="panel">
+<h3>Pilih akses</h3><div class="row">
+<button onclick="showLogin()">Login Bendahara</button>
+<button class="secondary" onclick="showPortalLogin()">Portal Warga</button>
+</div>
+</section>
+<section id="loginArea" class="panel loginbox hidden">
+<h3>Login Bendahara</h3>
+<div class="field"><label>Email</label><input id="adminEmail" type="email" autocomplete="username" placeholder="Email admin"></div>
+<div class="field" style="margin-top:10px"><label>Password</label><input id="adminPassword" type="password" autocomplete="current-password"></div>
+<div class="actions"><button onclick="adminLogin()">Masuk</button><button class="secondary" onclick="backHome()">Kembali</button></div><div id="loginMsg" class="muted"></div>
+</section>
+<section id="portalLoginArea" class="panel loginbox hidden">
+<h3>Portal Warga Puri Arraya Blok.7</h3><p class="muted">Masukkan password bersama untuk melihat ringkasan kas RT.</p>
+<div class="field"><label>Password Portal</label><input id="portalPassword" type="password" autocomplete="current-password"></div>
+<div class="row" style="margin-top:10px"><div class="field"><label>Bulan</label><select id="pubMonth"></select></div><div class="field"><label>Tahun</label><input id="pubYear" type="number"></div></div>
+<div class="actions"><button onclick="loadPublicSummary()">Lihat Ringkasan</button><button class="secondary" onclick="backHome()">Kembali</button></div><div id="portalMsg" class="muted"></div>
+</section>
+<section id="portalArea" class="panel portalbox hidden">
+<div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">Ringkasan Kas RT 005/001</h2><div class="muted">Puri Arraya Blok.7 · <span id="pubPeriod"></span></div></div><button class="secondary" onclick="backHome()">Keluar</button></div>
+<div class="cards" style="margin-top:14px;grid-template-columns:repeat(2,1fr)">
+<div class="card"><small>Saldo kas sampai akhir bulan</small><strong id="pubBalance">Rp0</strong></div>
+<div class="card"><small>Pemasukan bulan ini</small><strong id="pubIncome">Rp0</strong></div>
+<div class="card"><small>Pengeluaran bulan ini</small><strong id="pubExpense">Rp0</strong></div>
+<div class="card"><small>Iuran tunai / transfer</small><strong id="pubMethods">Rp0 / Rp0</strong></div>
+</div><p class="muted">Ringkasan ini tidak menampilkan nama warga, nomor rumah, atau tunggakan per rumah.</p>
+</section>
+
+<section id="adminArea" class="hidden">
+<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><div><b>Panel Bendahara</b><div class="muted" id="adminIdentity"></div></div><button class="danger" onclick="adminLogout()">Keluar</button></div>
+<section class="cards">
+<div class="card"><small>Kas masuk bulan ini</small><strong id="kMasuk">Rp0</strong></div><div class="card"><small>Kas keluar bulan ini</small><strong id="kKeluar">Rp0</strong></div><div class="card"><small>Saldo kas</small><strong id="kSaldo">Rp0</strong></div><div class="card"><small>Total tunggakan tercatat</small><strong id="kTunggak">Rp0</strong></div>
+</section>
+<nav class="noprint" id="adminNav">
+<button class="active" data-tab="warga">Data Warga</button><button data-tab="tagihan">Tagihan Bulanan</button><button data-tab="bayar">Pembayaran & Nota</button><button data-tab="kas">Buku Kas</button><button data-tab="tunggakan">Laporan Tunggakan</button><button data-tab="receiptView">Cetak Nota</button><button data-tab="pengaturan">Pengaturan Portal</button>
+</nav>
+<section id="warga" class="tab panel">
+<h3>Data Warga</h3><div class="row"><div class="field"><label>Blok / Nomor Rumah</label><input id="wNo" placeholder="A1-01"></div><div class="field"><label>Nama Kepala Keluarga</label><input id="wNama" placeholder="Nama warga"></div><button onclick="saveWarga()">Simpan Warga</button></div>
+<div class="tablewrap"><table><thead><tr><th>Blok / Nomor Rumah</th><th>Nama Kepala Keluarga</th><th>Aksi</th></tr></thead><tbody id="wRows"></tbody></table></div>
+</section>
+<section id="tagihan" class="tab panel hidden">
+<h3>Tagihan Bulanan</h3><p class="muted">Nominal tagihan ditentukan per rumah dan periode. Data nominal tidak disimpan di profil warga.</p>
+<div class="row"><div class="field"><label>Blok / Nomor Rumah</label><select id="tNo"></select></div><div class="field"><label>Bulan tagihan</label><select id="tBulan"></select></div><div class="field"><label>Tahun</label><input id="tTahun" type="number"></div><div class="field"><label>Nominal tagihan (Rp)</label><input id="tNominal" type="number" min="1"></div><button onclick="saveBill()">Simpan Tagihan</button></div>
+<div class="tablewrap"><table><thead><tr><th>Periode</th><th>Rumah</th><th>Nama</th><th>Tagihan</th><th>Terbayar</th><th>Sisa</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="tRows"></tbody></table></div>
+</section>
+<section id="bayar" class="tab panel hidden">
+<h3>Pembayaran Iuran</h3><div class="row"><div class="field"><label>Blok / Nomor Rumah</label><select id="pNo"></select></div><div class="field"><label>Tanggal pembayaran</label><input id="pTanggal" type="date"></div><div class="field"><label>Metode</label><select id="pMetode"><option value="cash">Cash</option><option value="transfer">Transfer</option><option value="other">Lainnya</option></select></div><div class="field"><label>Nama penerima</label><input id="pPenerima" placeholder="Nama bendahara"></div></div>
+<label style="margin-top:10px">Pilih periode tagihan yang dibayar</label><div id="payPeriods" class="months"></div>
+<div class="row"><div class="field"><label>Total pembayaran</label><input id="pTotal" readonly value="Rp0"></div><div class="field"><label>Catatan</label><input id="pCatatan"></div><button onclick="submitPayment()">Simpan Pembayaran & Buat Nota</button></div>
+<div class="tablewrap"><table><thead><tr><th>No. Nota</th><th>Tanggal</th><th>Rumah</th><th>Nama</th><th>Periode</th><th>Total</th><th>Aksi</th></tr></thead><tbody id="pRows"></tbody></table></div>
+</section>
+<section id="kas" class="tab panel hidden">
+<h3>Buku Kas Masuk & Keluar</h3><div class="row"><div class="field"><label>Bulan laporan</label><select id="kBulan"></select></div><div class="field"><label>Tahun</label><input id="kTahun" type="number"></div><div class="field"><label>Saldo awal bulan (Rp)</label><input id="kAwal" type="number" value="0"></div><button onclick="saveOpening()">Simpan Saldo Awal</button></div>
+<div class="row noprint" style="margin-top:12px"><div class="field"><label>Tanggal</label><input id="xTanggal" type="date"></div><div class="field"><label>Uraian</label><input id="xUraian"></div><div class="field"><label>Keterangan</label><input id="xKet" placeholder="Cash / Transfer / lainnya"></div><div class="field"><label>Jenis</label><select id="xJenis"><option value="in">Masuk</option><option value="out">Keluar</option></select></div><div class="field"><label>Nominal (Rp)</label><input id="xNominal" type="number" min="1"></div><button onclick="addCash()">Tambah Transaksi</button></div>
+<div class="panel" style="margin-top:12px"><h3>Rekap Pembayaran Iuran Bulan Ini</h3><div class="cards" style="grid-template-columns:repeat(3,1fr)"><div class="card"><small>Cash</small><strong id="iuranCash">Rp0</strong></div><div class="card"><small>Transfer</small><strong id="iuranTransfer">Rp0</strong></div><div class="card"><small>Total</small><strong id="iuranTotal">Rp0</strong></div></div></div>
+<div class="tablewrap"><table><thead><tr><th>No</th><th>Tanggal</th><th>Uraian</th><th>Keterangan</th><th>Masuk</th><th>Keluar</th><th>Saldo</th></tr></thead><tbody id="cashRows"></tbody><tfoot><tr><td colspan="4">SUB TOTAL</td><td id="cashIn"></td><td id="cashOut"></td><td id="cashEnd"></td></tr></tfoot></table></div>
+<div class="actions noprint"><button onclick="window.print()">Cetak Buku Kas</button><button class="secondary" onclick="exportCSV()">Ekspor CSV</button><button class="secondary" onclick="backup()">Cadangkan Data</button><label class="btn secondary" style="display:inline-block">Pulihkan Data<input type="file" accept="application/json" style="display:none" onchange="restoreBackup(event)"></label></div>
+</section>
+<section id="tunggakan" class="tab panel hidden"><h3>Laporan Tunggakan per Rumah</h3><div class="tablewrap"><table><thead><tr><th>Rumah</th><th>Nama</th><th>Periode</th><th>Tagihan</th><th>Terbayar</th><th>Tunggakan</th></tr></thead><tbody id="arrearsRows"></tbody></table></div></section>
+<section id="receiptView" class="tab panel hidden"><div id="receiptContent" class="receipt"><h2>PERUMAHAN PURI ARRAYA BLOK.7</h2><h3>BUKTI PEMBAYARAN IURAN</h3><p>Pilih nota dari menu Pembayaran & Nota.</p></div><div class="actions noprint"><button onclick="window.print()">Cetak Nota / Simpan PDF</button></div></section>
+<section id="pengaturan" class="tab panel hidden"><h3>Pengaturan Portal Warga</h3><p class="muted">Atur satu password bersama untuk warga. Password minimal 10 karakter. Password disimpan sebagai hash di database.</p><div class="row"><div class="field"><label>Password portal baru</label><input id="newPortalPassword" type="password" minlength="10" autocomplete="new-password"></div><button onclick="setPortalPassword()">Simpan / Ganti Password Portal</button></div><div id="settingsMsg" class="muted"></div></section>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// KONFIGURASI: isi URL dan PUBLISHABLE KEY project Anda.
+// Jangan pernah memasukkan sb_secret_ atau service_role key di file browser.
+const SUPABASE_URL = "https://yxwttltukqinxdykabjq.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_pj2Rlep0I2GvgbuVhKAv6Q_oM6h1Fu1";
+const PORTAL_FUNCTION_NAME = "portal-summary";
+
+const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const $=id=>document.getElementById(id);
+const money=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sb=null, admin=null, residents=[], bills=[], payments=[], allocations=[], cash=[], openings=[], currentReceipt=null;
+const period=(m,y)=>m+' '+y;
+const billPeriod=(b)=>period(months[b.bill_month-1],b.bill_year);
+function notify(el,msg,ok=false){$(el).className='notice '+(ok?'success':'error');$(el).textContent=msg}
+function init(){
+ if(!window.supabase){notify('setupNotice','Library Supabase gagal dimuat. Periksa koneksi internet.');return}
+ if(SUPABASE_URL.includes('YOUR_')||SUPABASE_PUBLISHABLE_KEY.includes('YOUR_')){notify('setupNotice','Konfigurasi belum diisi. Edit SUPABASE_URL dan SUPABASE_PUBLISHABLE_KEY di bagian script.');}
+ else{$('setupNotice').classList.add('hidden');sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)}
+ const d=new Date();['tBulan','kBulan','pubMonth'].forEach(id=>$(id).innerHTML=months.map((m,i)=>`<option value="${i+1}">${m}</option>`).join(''));
+ $('tTahun').value=$('kTahun').value=$('pubYear').value=d.getFullYear();$('tBulan').value=$('kBulan').value=$('pubMonth').value=d.getMonth()+1;
+ $('pTanggal').value=$('xTanggal').value=d.toISOString().slice(0,10);
+ document.querySelectorAll('#adminNav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+}
+function switchTab(id){document.querySelectorAll('#adminNav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));document.querySelectorAll('#adminArea .tab').forEach(t=>t.classList.add('hidden'));$(id).classList.remove('hidden');renderAll()}
+function showLogin(){backHome();$('welcomeArea').classList.add('hidden');$('loginArea').classList.remove('hidden')}
+function showPortalLogin(){backHome();$('welcomeArea').classList.add('hidden');$('portalLoginArea').classList.remove('hidden')}
+function backHome(){['loginArea','portalLoginArea','portalArea','adminArea'].forEach(id=>$(id).classList.add('hidden'));$('welcomeArea').classList.remove('hidden')}
+async function adminLogin(){
+ if(!sb)return alert('Konfigurasi Supabase belum diisi.');
+ $('loginMsg').textContent='Memeriksa akun...';
+ const {data,error}=await sb.auth.signInWithPassword({email:$('adminEmail').value.trim(),password:$('adminPassword').value});
+ if(error){$('loginMsg').textContent='Login gagal: '+error.message;return}
+ admin=data.user;$('loginArea').classList.add('hidden');$('welcomeArea').classList.add('hidden');$('adminArea').classList.remove('hidden');$('adminIdentity').textContent=admin.email;
+ await loadAdminData();switchTab('warga');
+}
+async function adminLogout(){await sb.auth.signOut();admin=null;backHome()}
+async function loadAdminData(){
+ const tables=['residents','monthly_bills','payments','payment_allocations','cash_transactions','opening_balances'];
+ const results=await Promise.all(tables.map(t=>sb.from(t).select('*').limit(5000)));
+ const err=results.find(r=>r.error);if(err){alert('Gagal memuat data: '+err.error.message);return}
+ [residents,bills,payments,allocations,cash,openings]=results.map(r=>r.data||[]);
+ renderAll();
+}
+function paidFor(b){return allocations.filter(a=>a.bill_id===b.id).reduce((s,a)=>s+Number(a.amount),0)}
+function fillResidentSelects(){
+ ['tNo','pNo'].forEach(id=>{const old=$(id).value;$(id).innerHTML=residents.map(r=>`<option value="${r.id}">${esc(r.house_number)} - ${esc(r.head_of_family)}</option>`).join('');if(residents.some(r=>r.id===old))$(id).value=old});
+}
+async function saveWarga(){
+ const no=$('wNo').value.trim().toUpperCase(),name=$('wNama').value.trim();if(!no||!name)return alert('Isi blok/nomor rumah dan nama kepala keluarga.');
+ const {error}=await sb.from('residents').upsert({house_number:no,head_of_family:name},{onConflict:'house_number'});if(error)return alert(error.message);
+ $('wNo').value=$('wNama').value='';await loadAdminData();
+}
+async function deleteResident(id){if(!confirm('Hapus warga? Data historis yang memiliki relasi tagihan/pembayaran tidak dapat dihapus.'))return;const {error}=await sb.from('residents').delete().eq('id',id);if(error)alert(error.message);else await loadAdminData()}
+async function saveBill(){
+ const resident_id=$('tNo').value,month=+$('tBulan').value,year=+$('tTahun').value,amount=+$('tNominal').value;if(!resident_id||amount<=0)return alert('Pilih warga dan isi nominal tagihan.');
+ const {error}=await sb.from('monthly_bills').upsert({resident_id,bill_month:month,bill_year:year,amount},{onConflict:'resident_id,bill_month,bill_year'});if(error)return alert(error.message);$('tNominal').value='';await loadAdminData();
+}
+async function deleteBill(id){if(!confirm('Hapus tagihan ini?'))return;const {error}=await sb.from('monthly_bills').delete().eq('id',id);if(error)alert(error.message);else await loadAdminData()}
+function renderPayPeriods(){
+ const rid=$('pNo').value,bs=bills.filter(b=>b.resident_id===rid).sort((a,b)=>a.bill_year-b.bill_year||a.bill_month-b.bill_month);
+ $('payPeriods').innerHTML=bs.map(b=>{const left=Math.max(0,Number(b.amount)-paidFor(b));return `<label><input type="checkbox" class="periodCheck" value="${b.id}" ${left<=0?'disabled':''} onchange="updatePayTotal()"> ${esc(billPeriod(b))}<br><small>Sisa ${money(left)}</small></label>`}).join('')||'<span class="muted">Belum ada tagihan untuk rumah ini.</span>';updatePayTotal();
+}
+function updatePayTotal(){let sum=0;document.querySelectorAll('.periodCheck:checked').forEach(c=>{const b=bills.find(x=>x.id===c.value);if(b)sum+=Math.max(0,Number(b.amount)-paidFor(b))});$('pTotal').value=money(sum)}
+async function submitPayment(){
+ const resident_id=$('pNo').value,selected=[...document.querySelectorAll('.periodCheck:checked')].map(c=>c.value);
+ if(!resident_id||!selected.length)return alert('Pilih warga dan minimal satu periode.');
+ const chosen=selected.map(id=>{const b=bills.find(x=>x.id===id);return {bill_id:id,amount:Math.max(0,Number(b.amount)-paidFor(b))}});
+ const total=chosen.reduce((s,a)=>s+a.amount,0);if(total<=0)return alert('Tidak ada sisa tagihan.');
+ const {data,error}=await sb.rpc('create_payment_with_allocations',{p_resident_id:resident_id,p_paid_at:$('pTanggal').value||new Date().toISOString().slice(0,10),p_amount:total,p_payment_method:$('pMetode').value,p_notes:$('pCatatan').value||null,p_receiver:$('pPenerima').value||'Bendahara RT',p_allocations:chosen});
+ if(error)return alert('Pembayaran gagal: '+error.message);
+ await loadAdminData();currentReceipt=data.receipt_number;showReceipt(currentReceipt);switchTab('receiptView');
+}
+function showReceipt(receipt){
+ const p=payments.find(x=>x.receipt_number===receipt);if(!p)return;
+ const r=residents.find(x=>x.id===p.resident_id)||{},aa=allocations.filter(a=>a.payment_id===p.id);
+ const rows=aa.map(a=>{const b=bills.find(x=>x.id===a.bill_id);return `<tr><td>${b?esc(billPeriod(b)):'-'}</td><td class="money">${money(a.amount)}</td></tr>`}).join('');
+ $('receiptContent').innerHTML=`<h2>PERUMAHAN PURI ARRAYA BLOK.7</h2><h3>BUKTI PEMBAYARAN IURAN</h3><p style="text-align:center">RT.005/001 · Desa Cicadas, Kec. Ciampea, Kab. Bogor</p><hr><p><b>No. Nota:</b> ${esc(p.receipt_number)}<br><b>Tanggal:</b> ${esc(p.paid_at)}<br><b>Blok / Rumah:</b> ${esc(r.house_number||'-')}<br><b>Nama:</b> ${esc(r.head_of_family||'-')}<br><b>Metode:</b> ${esc(p.payment_method)}</p><table><thead><tr><th>Periode pembayaran</th><th>Jumlah</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td><b>TOTAL DITERIMA</b></td><td><b>${money(p.amount)}</b></td></tr></tfoot></table><p><b>Catatan:</b> ${esc(p.notes||'-')}</p><p style="text-align:right;margin-top:35px">Penerima,<br><br><br><b>${esc(p.receiver||'Bendahara RT')}</b></p>`;
+}
+function printReceipt(receipt){showReceipt(receipt);switchTab('receiptView');setTimeout(()=>window.print(),150)}
+async function saveOpening(){
+ const month=+$('kBulan').value,year=+$('kTahun').value,amount=+$('kAwal').value;
+ const {error}=await sb.from('opening_balances').upsert({balance_month:month,balance_year:year,amount},{onConflict:'balance_year,balance_month'});if(error)alert(error.message);else await loadAdminData();
+}
+async function addCash(){
+ const date=$('xTanggal').value,description=$('xUraian').value.trim(),amount=+$('xNominal').value,direction=$('xJenis').value,method=($('xKet').value.toLowerCase()==='cash'?'cash':$('xKet').value.toLowerCase()==='transfer'?'transfer':'other');
+ if(!date||!description||amount<=0)return alert('Lengkapi tanggal, uraian, dan nominal.');
+ const {error}=await sb.from('cash_transactions').insert({transaction_date:date+'T12:00:00+07:00',direction,category:'Manual',description,payment_method:method,amount});
+ if(error)alert(error.message);else{$('xUraian').value=$('xKet').value=$('xNominal').value='';await loadAdminData()}
+}
+async function setPortalPassword(){
+ const p=$('newPortalPassword').value;if(p.length<10)return alert('Password minimal 10 karakter.');
+ const {data,error}=await sb.rpc('set_portal_password',{p_new_password:p});if(error){$('settingsMsg').textContent='Gagal: '+error.message;return}
+ $('newPortalPassword').value='';$('settingsMsg').textContent='Password portal warga berhasil disimpan.';
+}
+async function loadPublicSummary(){
+ const password=$('portalPassword').value,year=+$('pubYear').value,month=+$('pubMonth').value;if(!password)return $('portalMsg').textContent='Masukkan password portal.';
+ $('portalMsg').textContent='Memuat ringkasan...';
+ const {data,error}=await sb.functions.invoke(PORTAL_FUNCTION_NAME,{body:{password,year,month}});
+ if(error){$('portalMsg').textContent='Tidak dapat membuka laporan. Periksa password atau coba beberapa saat lagi.';return}
+ $('portalLoginArea').classList.add('hidden');$('portalArea').classList.remove('hidden');$('pubPeriod').textContent=months[month-1]+' '+year;
+ $('pubBalance').textContent=money(data.total_balance);$('pubIncome').textContent=money(data.monthly_income);$('pubExpense').textContent=money(data.monthly_expense);$('pubMethods').textContent=money(data.cash_income)+' / '+money(data.transfer_income);
+}
+function renderAll(){
+ fillResidentSelects();
+ $('wRows').innerHTML=residents.map(r=>`<tr><td>${esc(r.house_number)}</td><td>${esc(r.head_of_family)}</td><td><button class="danger" onclick="deleteResident('${r.id}')">Hapus</button></td></tr>`).join('');
+ $('tRows').innerHTML=bills.slice().sort((a,b)=>a.bill_year-b.bill_year||a.bill_month-b.bill_month).map(b=>{const r=residents.find(x=>x.id===b.resident_id)||{},paid=paidFor(b),left=Math.max(0,Number(b.amount)-paid);return `<tr><td>${esc(billPeriod(b))}</td><td>${esc(r.house_number||'-')}</td><td>${esc(r.head_of_family||'-')}</td><td>${money(b.amount)}</td><td>${money(paid)}</td><td>${money(left)}</td><td>${left===0?'<span class="ok">Lunas</span>':paid>0?'Sebagian':'<span class="warn">Belum Bayar</span>'}</td><td><button class="danger" onclick="deleteBill('${b.id}')">Hapus</button></td></tr>`}).join('');
+ $('pRows').innerHTML=payments.slice().reverse().map(p=>{const r=residents.find(x=>x.id===p.resident_id)||{},aa=allocations.filter(a=>a.payment_id===p.id),periods=aa.map(a=>{const b=bills.find(x=>x.id===a.bill_id);return b?billPeriod(b):'-'}).join(', ');return `<tr><td>${esc(p.receipt_number)}</td><td>${esc(p.paid_at)}</td><td>${esc(r.house_number||'-')}</td><td>${esc(r.head_of_family||'-')}</td><td>${esc(periods)}</td><td>${money(p.amount)}</td><td><button onclick="printReceipt('${esc(p.receipt_number)}')">Cetak Nota</button></td></tr>`}).join('');
+ renderCash();renderArrears();if($('pNo').value)renderPayPeriods();
+}
+function renderCash(){
+ const month=+$('kBulan').value,year=+$('kTahun').value,opening=Number(openings.find(o=>o.balance_month===month&&o.balance_year===year)?.amount||0);
+ $('kAwal').value=opening;
+ const tx=cash.filter(t=>{const d=new Date(t.transaction_date);return d.getMonth()+1===month&&d.getFullYear()===year}).sort((a,b)=>a.transaction_date.localeCompare(b.transaction_date));
+ let bal=opening,ins=0,outs=0,html=`<tr><td>1</td><td>01/${String(month).padStart(2,'0')}/${year}</td><td>Saldo awal bulan</td><td></td><td>${money(opening)}</td><td></td><td>${money(bal)}</td></tr>`;
+ tx.forEach((t,i)=>{const masuk=t.direction==='in';if(masuk){bal+=Number(t.amount);ins+=Number(t.amount)}else{bal-=Number(t.amount);outs+=Number(t.amount)}html+=`<tr><td>${i+2}</td><td>${esc(t.transaction_date.slice(0,10))}</td><td>${esc(t.description)}</td><td>${esc(t.payment_method||'-')}</td><td>${masuk?money(t.amount):''}</td><td>${!masuk?money(t.amount):''}</td><td>${money(bal)}</td></tr>`});
+ $('cashRows').innerHTML=html;$('cashIn').textContent=money(opening+ins);$('cashOut').textContent=money(outs);$('cashEnd').textContent=money(bal);
+ const payIds=new Set(payments.map(p=>p.id)),iuran=tx.filter(t=>t.payment_id&&payIds.has(t.payment_id));
+ const c=iuran.filter(t=>t.payment_method==='cash').reduce((s,t)=>s+Number(t.amount),0),tr=iuran.filter(t=>t.payment_method==='transfer').reduce((s,t)=>s+Number(t.amount),0);
+ $('iuranCash').textContent=money(c);$('iuranTransfer').textContent=money(tr);$('iuranTotal').textContent=money(c+tr);
+ $('kMasuk').textContent=money(ins);$('kKeluar').textContent=money(outs);$('kSaldo').textContent=money(opening+ins-outs);
+}
+function renderArrears(){
+ const rows=bills.filter(b=>paidFor(b)<Number(b.amount)).map(b=>{const r=residents.find(x=>x.id===b.resident_id)||{},paid=paidFor(b);return `<tr><td>${esc(r.house_number||'-')}</td><td>${esc(r.head_of_family||'-')}</td><td>${esc(billPeriod(b))}</td><td>${money(b.amount)}</td><td>${money(paid)}</td><td class="warn">${money(Number(b.amount)-paid)}</td></tr>`});
+ $('arrearsRows').innerHTML=rows.join('')||'<tr><td colspan="6">Tidak ada tunggakan tercatat.</td></tr>';
+ $('kTunggak').textContent=money(bills.reduce((s,b)=>s+Math.max(0,Number(b.amount)-paidFor(b)),0));
+}
+function exportCSV(){
+ const m=+$('kBulan').value,y=+$('kTahun').value,tx=cash.filter(t=>{const d=new Date(t.transaction_date);return d.getMonth()+1===m&&d.getFullYear()===y});
+ const rows=[['Tanggal','Uraian','Metode','Masuk','Keluar'],...tx.map(t=>[t.transaction_date.slice(0,10),t.description,t.payment_method||'',t.direction==='in'?t.amount:'',t.direction==='out'?t.amount:''])];
+ const csv=rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(';')).join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download=`Buku-Kas-${months[m-1]}-${y}.csv`;a.click();URL.revokeObjectURL(a.href);
+}
+async function backup(){const data={residents,bills,payments,allocations,cash,openings,created_at:new Date().toISOString()};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='Cadangan-Kas-RT-Online.json';a.click();URL.revokeObjectURL(a.href)}
+function restoreBackup(){alert('Pemulihan backup online harus dilakukan melalui proses impor terkontrol. Fitur ini akan ditambahkan setelah migrasi dan pengujian data selesai.')}
+document.addEventListener('change',e=>{if(['kBulan','kTahun'].includes(e.target.id)&&admin)renderCash()});
+init();
+</script>
+</body></html>
